@@ -1,0 +1,10 @@
+ABOUT_ME.*
+KICKOFF.md
+setup.sh
+setup.ps1
+solver/.venv
+.playwright-mcp/
+solver/__pycache__/
+solver/*.log
+solver/prev_results.json
+.impeccable/

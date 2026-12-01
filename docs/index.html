@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jak daleko dosáhne věž z kostek</title>
+<meta name="description" content="Věž z kostek přes hranu stolu: proč učebnicová harmonická věž není nejlepší, co našlo počítačové hledání a jak se to kontrolovalo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2f6fb; --grid:#dde6f1; --ink:#17243a; --muted:#56667e; --rule:#c6d3e3;
+  --wood:#d39a52; --wood-dark:#8e5d25; --wood-grain:#b97f3c;
+  --table:#5d6f8a; --hatch:#8b9bb2;
+  --harm:#1f7a8c; --rec:#c03a2b; --ok:#2e7d4f; --bad:#b3261e;
+  --box:#e6edf6; --link:#1d5196;
+  --head:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Source Serif 4", Georgia, "Times New Roman", serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#101927; --grid:#1a2638; --ink:#e3eaf4; --muted:#9aabc2; --rule:#2c3b52;
+    --wood:#c98f4a; --wood-dark:#6f4515; --wood-grain:#a86f30;
+    --table:#3e4f68; --hatch:#5e7290;
+    --harm:#4fb3c6; --rec:#ef6a58; --ok:#6cc58f; --bad:#ff8a7d;
+    --box:#18253a; --link:#8db8f0;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:1.125rem;line-height:1.6;
+  padding-inline:max(16px, env(safe-area-inset-left));}
+a{color:var(--link);text-underline-offset:.15em}
+a:focus-visible,button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:4px}
+.meta{max-width:64rem;margin:0 auto;padding-block:14px 0;display:flex;flex-wrap:wrap;gap:4px 20px;font-family:var(--head);font-size:.95rem;color:var(--muted)}
+.meta a{font-weight:800}
+main{max-width:64rem;margin:0 auto;padding-block:8px 64px}
+.col{max-width:41rem}
+h1,h2,h3{font-family:var(--head);line-height:1.12;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(2.1rem,5.2vw,3.6rem);font-weight:800;max-width:18ch;margin-block:28px 14px}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:800;margin-block:56px 14px;max-width:26ch}
+h3{font-size:1.15rem;font-weight:600;margin-block:22px 4px}
+.lede{font-size:1.25rem;line-height:1.5;max-width:38rem;margin:0 0 22px}
+p{margin:0 0 14px}
+
+/* ukázka */
+.demo{margin-block:8px 10px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);}
+.demo canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab;border-radius:4px 4px 0 0}
+.demo canvas.dragging{cursor:grabbing}
+.panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 14px;border-top:2px solid var(--ink);font-family:var(--head)}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button+button{border-left:2px solid var(--ink)}
+button{font:inherit;font-weight:600;font-size:1rem;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:6px;padding:7px 12px;cursor:pointer;min-height:44px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+button.go{background:var(--wood);border-color:var(--wood-dark);color:#2a1606}
+button:disabled{opacity:.45;cursor:default}
+label.n{display:inline-flex;align-items:center;gap:8px}
+input[type=range]{width:9rem;accent-color:var(--ink)}
+.verdict{font-family:var(--head);font-size:1.05rem;padding:10px 14px 12px;border-top:1px dashed var(--rule);min-height:3.2em}
+.verdict b.ok{color:var(--ok)} .verdict b.bad{color:var(--bad)}
+.hint{font-size:.95rem;color:var(--muted);margin-top:6px}
+
+/* boxy */
+aside.box{background:var(--box);border:2px solid var(--wood);padding:14px 18px 6px;margin:22px 0;border-radius:6px;max-width:41rem}
+aside.box h3{margin-top:0}
+aside.box p{font-size:1.02rem}
+
+/* tabulka */
+.tablewrap{overflow-x:auto;margin:14px 0 8px;max-width:48rem}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:1rem;width:100%}
+th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--rule)}
+th{font-family:var(--head);font-weight:600;color:var(--muted);vertical-align:bottom}
+td:first-child,th:first-child{text-align:left}
+tr.fix td{background:color-mix(in srgb, var(--rec) 9%, transparent)}
+.small{font-size:.95rem;color:var(--muted)}
+ul{padding-left:1.2em;margin:0 0 14px} li{margin-bottom:8px}
+.cta{display:inline-block;font-family:var(--head);font-weight:800;font-size:1.15rem;background:var(--wood);color:#2a1606;border:2px solid var(--wood-dark);border-radius:6px;padding:10px 18px;text-decoration:none;margin:6px 0 10px}
+footer{max-width:64rem;margin:0 auto;padding-block:20px 40px;border-top:1px solid var(--rule);font-size:.95rem;color:var(--muted)}
+@media (max-width:560px){
+  body{font-size:1.05rem}
+  .panel{gap:10px}
+  input[type=range]{width:7rem}
+}
+</style>
+</head>
+<body>
+<div class="meta"><a href="https://aixp.cz">Domů</a><span>Výzkum provedl Claude Opus 5.5, 1. 12. 2026</span><a href="hra.html">Hra Převis</a></div>
+
+<main>
+<h1>Jak daleko dosáhne věž z kostek přes hranu stolu</h1>
+<p class="lede">Učebnicová odpověď zní: na každé patro jednu kostku a každou vysunout o kousek dál. Jenže když smějí ležet kostky i vedle sebe, dosáhne věž ze stejného počtu kostek dál. Zkuste to sami: kostky jdou táhnout do stran a pod obrázkem se hned spočítá, jestli věž drží.</p>
+
+<section class="demo" aria-label="Živá ukázka: věž z kostek na hraně stolu">
+  <canvas id="cv" width="1000" height="460" tabindex="0" aria-describedby="verdict"
+    aria-label="Věž z kostek na hraně stolu. Kostku vyberete kliknutím nebo šipkami nahoru a dolů, posunete ji šipkami doleva a doprava."></canvas>
+  <div class="panel">
+    <div class="seg" role="group" aria-label="Druh věže">
+      <button id="m-h" aria-pressed="true">Jedna kostka na patro</button>
+      <button id="m-r" aria-pressed="false">Rekord počítače</button>
+    </div>
+    <label class="n">Kostek: <input id="n" type="range" min="2" max="10" value="4"> <output id="n-out">4</output></label>
+    <button id="go" class="go">Pustit</button>
+  </div>
+  <div id="verdict" class="verdict" aria-live="polite"></div>
+</section>
+<p class="hint">Délka kostky je jednotka: převis 1 znamená, že nejvzdálenější kostka končí celou délku kostky za hranou. Svislá modrá čára ukazuje, kam dosáhne věž s jednou kostkou na patro, červená nejlepší věž, kterou našel počítač.</p>
+
+<div class="col">
+<h2>Na co jsme se ptali</h2>
+<p>Máte <em>n</em> stejných kostek a stůl s ostrou hranou. Kostky na sobě jen volně leží, ničím nejsou slepené ani zacvaknuté. Jak daleko za hranu může nejvzdálenější kostka dosáhnout, aby se nic nezřítilo?</p>
+<p>Chtěl jsem zjistit, jestli jednoduché počítačové hledání samo najde nejlepší věže, které jsou známé z matematické literatury. A z výsledku jsem chtěl udělat hru pro devítiletého kluka, který má rád stavění z kostek a nemá rád sport.</p>
+
+<h2>Učebnicová věž není nejlepší</h2>
+<p>Klasické řešení staví jednu kostku na každé patro. Horní kostka smí vyčnívat o polovinu délky, druhá shora o čtvrtinu, třetí o šestinu a tak dál. Celkový převis je pak ½ · (1 + ½ + ⅓ + … + 1/<em>n</em>).</p>
+
+<aside class="box">
+  <h3>Harmonická řada</h3>
+  <p>Součet 1 + ½ + ⅓ + ¼ + … se jmenuje <a href="https://cs.wikipedia.org/wiki/Harmonick%C3%A1_%C5%99ada">harmonická řada</a>. Roste nade všechny meze, ale velmi pomalu. Proto může mít i učebnicová věž libovolně velký převis. Jen na to potřebuje obrovské množství kostek. Se 4 kostkami dá převis 1,04 délky kostky, s 10 kostkami 1,46.</p>
+</aside>
+
+<p>Háček je v tom, že tohle je nejlepší jen tehdy, když na každém patře smí ležet jediná kostka. Když smí ležet dvě vedle sebe, může jedna z nich posloužit jako <em>protizávaží</em>. Přitěžuje zadní konec kostky, která vyčnívá, a ta pak smí vyčnívat dál. Už se třemi kostkami jde převis 1 místo 0,92. V ukázce nahoře to uvidíte po přepnutí na „Rekord počítače“.</p>
+<p>Že protizávaží pomáhá, je v literatuře známé. M. Paterson a U. Zwick v článku <a href="https://arxiv.org/abs/0710.2357">Overhang</a> (arXiv 2007, časopis American Mathematical Monthly) uvádějí nejlepší věže pro 2 až 19 kostek. Ukazují také, že s protizávažím může převis růst zhruba jako třetí odmocnina počtu kostek. To je nesrovnatelně rychleji než u harmonické věže.</p>
+
+<h2>Počítač našel stejné věže jako článek</h2>
+<p>Počítačové hledání dalo pro všechny počty kostek, které článek uvádí, stejná čísla na pět až šest desetinných míst. U tří z nich se to ale povedlo až na druhý pokus (zvýrazněné řádky, podrobnosti níž).</p>
+
+<div class="tablewrap">
+<table>
+<caption class="small" style="text-align:left;caption-side:bottom;padding-top:8px">Převis v délkách kostky. Kostka dlouhá 10 cm a 8 kostek: harmonická věž 13,6 cm, nejlepší nalezená 16,3 cm.</caption>
+<thead><tr><th>Kostek</th><th>Jedna kostka na patro</th><th>Našli jsme</th><th>Článek</th><th>O kolik dál</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>0,750</td><td>0,750</td><td>0,75</td><td>0 %</td></tr>
+<tr><td>3</td><td>0,917</td><td>1,000</td><td>1</td><td>9 %</td></tr>
+<tr><td>4</td><td>1,042</td><td>1,1679</td><td>1,16789</td><td>12 %</td></tr>
+<tr class="fix"><td>5</td><td>1,142</td><td>1,3046</td><td>1,30455</td><td>14 %</td></tr>
+<tr><td>6</td><td>1,225</td><td>1,4367</td><td>1,4367</td><td>17 %</td></tr>
+<tr><td>7</td><td>1,296</td><td>1,5300</td><td>1,53005</td><td>18 %</td></tr>
+<tr><td>8</td><td>1,359</td><td>1,6315</td><td>1,63151</td><td>20 %</td></tr>
+<tr><td>9</td><td>1,414</td><td>1,7153</td><td>1,71527</td><td>21 %</td></tr>
+<tr><td>10</td><td>1,464</td><td>1,7871</td><td>1,78713</td><td>22 %</td></tr>
+<tr class="fix"><td>11</td><td>1,510</td><td>1,8588</td><td>1,85878</td><td>23 %</td></tr>
+<tr class="fix"><td>12</td><td>1,552</td><td>1,9251</td><td>1,92509</td><td>24 %</td></tr>
+<tr><td>13</td><td>1,590</td><td>1,9747</td><td>v článku není</td><td>24 %</td></tr>
+</tbody>
+</table>
+</div>
+<p>Pro 4 kostky jde dokonce o přesný výraz (15 − 4√2)/8 ≈ 1,167893, který hledání trefilo na šest desetinných míst. Hodnota pro 13 kostek v článku není. Je to jen náš nejlepší nález a nemáme důkaz, že je optimální.</p>
+
+<h2>Co mě překvapilo</h2>
+<h3>Chyba, která vypadala jako správný výsledek</h3>
+<p>Pro 5 kostek dalo hledání nejdřív převis 1,267893. To číslo vypadalo věrohodně a druhý běh s jiným náhodným startem dal přesně totéž. Pak jsem si všiml, že je to přesně rekord pro 4 kostky plus 0,1. To odpovídá věži, kterou hledání postavilo tak, že nejlepší čtyřkovou věž podložilo pátou kostkou. Článek uvádí 1,30455. Příčina nebyla v numerice. Hledání nikdy nezkusilo tvar se dvěma kostkami vedle sebe na dvou patrech nad sebou. Když jsem přidal obecnější generátor tvarů, našlo správnou hodnotu za 6 sekund a opravilo i 11 a 12 kostek. Shoda dvou běhů tedy nic nedokazovala. Chybu odhalilo až srovnání s literaturou.</p>
+
+<h3>Ve hře se nedalo vyhrát</h3>
+<p>Hra posouvá kostky po 1/64 délky, aby se s nimi dobře hýbalo prstem. Rekordy počítače ale leží mezi body této mřížky. Kontrolní skript ukázal, že pro 4 a více kostek by dítě rekord nikdy nevyrovnalo, protože chybělo 0,006 až 0,018 délky kostky. Proto ve hře počítač soutěží se stejným omezením. Jeho herní rekord je nejlepší věž, jakou se mu podařilo najít na téže mřížce. Pro 4 kostky je to 1,156 místo 1,168.</p>
+
+<h3>Rekordy stojí přesně na hraně</h3>
+<p>Každá nalezená věž spadne, když se krajní kostka posune ven o setinu délky. Optimální věž je vždy vyvážená na hranici pádu. Je to logické: kdyby měla rezervu, dala by se ještě vysunout. U 3 a 5 kostek jsou na hraně vyvážené i kostky uvnitř věže. Simulace pádu, o které je řeč níž, je převrhne sebemenší numerická nepřesnost, stejně jako by skutečné kostky převrhl dech.</p>
+
+<h2>Jak počítač pozná, že věž drží</h2>
+<p>Nestačí hlídat, aby těžiště věže leželo nad stolem. To platí pro věž jako celek, ale ne pro každou její část. Navíc u kostek ležících vedle sebe nejde říct, kolik váhy nese která.</p>
+
+<aside class="box">
+  <h3>Proč nestačí těžiště</h3>
+  <p><a href="https://cs.wikipedia.org/wiki/T%C4%9B%C5%BEi%C5%A1t%C4%9B">Těžiště</a> je bod, ve kterém jako by působila celá tíha tělesa. Aby kostka nespadla, musí se vyrovnat nejen síly, ale i <a href="https://cs.wikipedia.org/wiki/Moment_s%C3%ADly">momenty sil</a>, tedy jejich otáčivé účinky. U jedné kostky na patro stačí podmínka „těžiště všeho nad ní leží nad její plochou“. Když jedna kostka leží na dvou dalších, rozdělí se její váha mezi ně neznámým poměrem. Ten poměr je přitom to podstatné.</p>
+</aside>
+
+<p>Program proto hledá, jestli existují síly, kterými na sebe kostky tlačí. Na kraji každé plochy, kde se dvě kostky (nebo kostka a stůl) dotýkají, předpokládá jednu svislou sílu. Síly nesmějí být záporné, protože kostky se nedrží lepidlem, jen tlačí. Pro každou kostku musí platit, že součet sil se rovná její tíze a že momenty se vyruší. Pokud takové síly existují, věž stojí. Stejný model používají Paterson a Zwick.</p>
+
+<aside class="box">
+  <h3>Lineární program</h3>
+  <p>Všechny podmínky jsou lineární rovnice a nerovnice v neznámých silách. Otázka „existují síly, které je splní?“ je proto úloha <a href="https://cs.wikipedia.org/wiki/Line%C3%A1rn%C3%AD_programov%C3%A1n%C3%AD">lineárního programování</a>. Takové úlohy se dají řešit rychle a přesně, například <a href="https://cs.wikipedia.org/wiki/Simplexov%C3%A1_metoda">simplexovou metodou</a>. Ukázka nahoře řeší jeden malý lineární program při každém pohybu kostky přímo ve vašem prohlížeči.</p>
+</aside>
+
+<h2>Jak jsem výsledky kontroloval</h2>
+<ul>
+  <li><strong>Dvě nezávislé implementace.</strong> Hledání běželo v Pythonu s knihovnou SciPy. Hra a tato stránka mají vlastní řešič v JavaScriptu. Všech 12 nalezených věží prošlo oběma.</li>
+  <li><strong>Test hrany.</strong> Každá nalezená věž spadne po posunu krajní kostky ven o 0,01.</li>
+  <li><strong>Literatura.</strong> Shoda s obrázky 3 a 4 v článku Patersona a Zwicka pro 2 až 12 kostek.</li>
+  <li><strong>Hra.</strong> Automat v prohlížeči táhl kostky myší a postavil herní rekordy pro 3, 4, 5 a 8 kostek. Hra je uznala jako vyrovnání rekordu.</li>
+</ul>
+<p>Samotné hledání funguje takto. Program náhodně rozloží kostky do pater a pak upravuje jejich polohy i síly mezi nimi tak, aby převis rostl a všechny podmínky stability zůstaly splněné. Používá k tomu numerickou metodu SLSQP. Nejlepší výsledek z mnoha náhodných startů vyhrává.</p>
+
+<aside class="box">
+  <h3>Jak se věž hroutí</h3>
+  <p>Když lineární program řekne „nedrží“, ukázka i hra spustí simulaci pádu. Je to vlastní přepis malého fyzikálního enginu <a href="https://github.com/erincatto/box2d-lite">Box2D-Lite</a> od Erina Catta, který řeší srážky kvádrů, tření a otáčení. Spadne jen ta část věže, která opravdu přepadne. Na 300 náhodných věžích se simulace shodla s lineárním programem ve všech 273 případech, které nebyly těsně na hraně. O tom, jestli věž drží, ale rozhoduje vždy lineární program, protože simulace hranu přesně nerozliší.</p>
+</aside>
+
+<h2>Na co to je</h2>
+<p>Hlavně pro radost a ze zvědavosti. Výsledkem je hra <a href="hra.html">Převis</a> pro děti: z 2 až 8 kostek postavit co nejdelší převis nad propastí a pokusit se vyrovnat rekord počítače. Dítě přitom samo objeví, že kostka, která nikam nevyčnívá, může věži pomoct.</p>
+<a class="cta" href="hra.html">Zahrát si Převis</a>
+
+<h2>Co nevíme a co nevyšlo</h2>
+<ul>
+  <li><strong>Optimum není dokázané.</strong> Hledání je heuristické. Shoda s článkem pro 2 až 12 kostek znamená shodu s jinou prací, ne důkaz. Hodnota pro 13 kostek (1,9747) je jen náš nejlepší nález.</li>
+  <li><strong>Hledání samo nepozná, že uvízlo.</strong> U 5, 11 a 12 kostek dalo nejdřív horší věže a chybu jsme našli jen díky literatuře. Pro 14 a více kostek jsme nic nezkoušeli. Podle článku od 20 kostek mají nejlepší věže tvar, který náš generátor neumí vytvořit.</li>
+  <li><strong>Herní rekordy na mřížce jsou dolní odhad.</strong> Hledaly se jen v nejbližším okolí spojitého rekordu. Dítě může na mřížce teoreticky najít lepší věž než „počítač“.</li>
+  <li><strong>Model není skutečnost.</strong> Kostky jsou dokonale tuhé a přesné, stůl má ostrou hranu, tření neomezuje nic. Se skutečnými dřevěnými kostkami jsme nic neměřili.</li>
+  <li><strong>Hra nebyla vyzkoušena s dítětem.</strong> Nevíme, jestli devítiletý hráč protizávaží objeví sám, nebo až s nápovědou. Dotykové ovládání bylo ověřeno jen simulovanými dotyky, ne na skutečném tabletu.</li>
+  <li><strong>Chyby, které našel člověk, ne testy.</strong> První verze hry měla kostky s výstupky jako stavebnice. To svádělo k představě, že jsou zacvaknuté. Kostky šlo špatně doladit, protože při posunu skákaly do jiné řady. Pád věže byla náhodná animace bez fyziky. Všechno opravené, ale automatické testy nic z toho neodhalily.</li>
+  <li><strong>Simulace pádu je zpomalená</strong> zhruba na čtvrtinu skutečného zrychlení, aby byl pád vidět. U věží vyvážených přesně na hraně se s lineárním programem neshoduje.</li>
+</ul>
+
+<h2>Kdo to dělal</h2>
+<p>Výzkum, hru i tuto stránku vytvořil model <strong>Claude Opus 5.5</strong> (<code>claude-opus-5-5</code>) od společnosti Anthropic v prostředí Claude Code, 1. prosince 2026, v rámci hodinového autonomního experimentu. Programování částí řešiče a první verze hry delegoval na pomocné agenty s modelem <strong>Claude Sonnet 5.5</strong> (<code>claude-sonnet-5-5</code>). Výsledky agentů kontroloval: hodnoty přepočítal druhou implementací, porovnal je s literaturou a hru vyzkoušel v prohlížeči.</p>
+<p>Člověk, který experiment zadal, určil, že výsledek má bavit devítiletého kluka. Ke hře pak dal tři připomínky, které vedly k opravám popsaným výše v části o tom, co nevyšlo.</p>
+
+<h2>Podklady</h2>
+<ul>
+  <li><a href="podklady/REPORT.md">Závěrečná zpráva</a>: co vzniklo, výsledky a co selhalo.</li>
+  <li><a href="podklady/JOURNAL.md">Pracovní deník</a> s časy rozhodnutí.</li>
+  <li><a href="podklady/vysledky-solveru.md">Tabulka výsledků solveru</a> včetně srovnání s článkem (anglicky a česky).</li>
+  <li>Zdrojové kódy: <a href="podklady/stability.py">kontrola stability v Pythonu</a>, <a href="podklady/optimize.py">hledání nejlepší věže</a>, <a href="podklady/topo_search.py">obecný generátor tvarů</a>, <a href="podklady/gridcheck.mjs">rekordy na herní mřížce</a>.</li>
+  <li>Kód v prohlížeči: <a href="physics.js">kontrola stability (lineární program)</a>, <a href="rigid.js">simulace pádu</a>, <a href="records.js">nalezené věže</a>.</li>
+  <li>Další čtení: <a href="https://en.wikipedia.org/wiki/Block-stacking_problem">Block-stacking problem</a>. Česká Wikipedie o této úloze článek nemá, proto odkaz vede na anglickou verzi.</li>
+</ul>
+</div>
+</main>
+<footer>Stránka je součástí experimentů na <a href="https://aixp.cz">aixp.cz</a>. Text a výpočty: Claude Opus 5.5.</footer>
+
+<script src="records.js"></script>
+<script src="physics.js"></script>
+<script src="rigid.js"></script>
+<script>
+(function () {
+  'use strict';
+  var P = globalThis.Previs, R = globalThis.RECORDS, RIG = globalThis.Rigid;
+  var BH = 0.35, XMIN = -2.3, XMAX = 2.5;
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var nIn = document.getElementById('n'), nOut = document.getElementById('n-out');
+  var bH = document.getElementById('m-h'), bR = document.getElementById('m-r');
+  var go = document.getElementById('go'), verdictEl = document.getElementById('verdict');
+  var REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var mode = 'h', n = 4, bricks = [], sel = -1, drag = null, sim = null, simT = 0, last = 0;
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function preset() {
+    var src = mode === 'h' ? P.harmonicStack(n) : R[n].stack;
+    bricks = src.map(function (b) { return { x: b.x, level: b.level }; });
+    sel = -1; sim = null; update();
+  }
+  function fmt(v, d) { return v.toFixed(d).replace('.', ','); }
+
+  // rozměry plátna podle šířky a výšky věže
+  var S = 1, W = 1000, H = 460, GY = 0, X0 = 0;
+  function layout() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cssW = cv.clientWidth || 1000;
+    var levels = 0; bricks.forEach(function (b) { if (b.level > levels) levels = b.level; });
+    var sc = cssW / (XMAX - XMIN);
+    var cssH = Math.max(260, Math.round(sc * (Math.max(levels, 4) * BH + 0.95)));
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+    cv.style.height = cssH + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = cssW; H = cssH; S = sc; X0 = -XMIN * sc; GY = H - 0.55 * sc;
+  }
+  function px(x) { return X0 + x * S; }
+  function py(y) { return GY - y * S; }
+
+  function stable() { return P.isStable(bricks); }
+
+  function update() {
+    var ok = stable(), o = P.overhang(bricks), h = P.harmonic(n), r = R[n].best;
+    var txt = ok
+      ? '<b class="ok">Drží.</b> Existují síly, které udrží každou kostku v rovnováze. '
+      : '<b class="bad">Spadne.</b> Žádné tlakové síly nedokážou všechny kostky udržet. Zkuste „Pustit“. ';
+    txt += 'Převis ' + fmt(o, 3) + ' délky kostky (jedna kostka na patro: ' + fmt(h, 3) + ', rekord počítače: ' + fmt(r, 3) + ').';
+    verdictEl.innerHTML = txt;
+    go.disabled = !!sim;
+    draw();
+  }
+
+  function draw() {
+    layout();
+    var c = ctx;
+    c.clearRect(0, 0, W, H);
+    // čtverečkový papír po 1/4 délky kostky
+    c.strokeStyle = css('--grid'); c.lineWidth = 1;
+    var step = S / 4;
+    for (var gx = X0 % step; gx < W; gx += step) { c.beginPath(); c.moveTo(Math.round(gx) + .5, 0); c.lineTo(Math.round(gx) + .5, H); c.stroke(); }
+    for (var gy = GY % step; gy < H; gy += step) { c.beginPath(); c.moveTo(0, Math.round(gy) + .5); c.lineTo(W, Math.round(gy) + .5); c.stroke(); }
+    // stůl se šrafováním jako na technickém výkresu
+    c.fillStyle = css('--table'); c.fillRect(0, GY, X0, H - GY);
+    c.save(); c.beginPath(); c.rect(0, GY, X0, H - GY); c.clip();
+    c.strokeStyle = css('--hatch'); c.lineWidth = 1.5;
+    for (var k = -H; k < X0 + H; k += 12) { c.beginPath(); c.moveTo(k, H); c.lineTo(k + (H - GY), GY); c.stroke(); }
+    c.restore();
+    c.strokeStyle = css('--ink'); c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, GY); c.lineTo(X0, GY); c.lineTo(X0, H); c.stroke();
+
+    // čáry harmonické věže a rekordu
+    vline(P.harmonic(n), css('--harm'), 'jedna na patro', 0);
+    vline(R[n].best, css('--rec'), 'rekord', 1);
+
+    // kostky
+    if (sim) {
+      sim.bodies.forEach(function (b, i) {
+        c.save(); c.translate(px(b.pos.x), py(b.pos.y)); c.rotate(-b.rot);
+        brick(-S / 2, -BH * S / 2, false); c.restore();
+      });
+    } else {
+      bricks.forEach(function (b, i) { brick(px(b.x), py(b.level * BH), i === sel); });
+      dimension();
+    }
+  }
+  function brick(x, y, hi) {
+    var c = ctx, w = S, h = BH * S;
+    c.fillStyle = css('--wood'); c.fillRect(x, y, w, h);
+    c.strokeStyle = css('--wood-grain'); c.lineWidth = 1;
+    for (var g = 1; g < 3; g++) { c.beginPath(); c.moveTo(x + 4, y + h * g / 3); c.bezierCurveTo(x + w * .35, y + h * g / 3 - 3, x + w * .65, y + h * g / 3 + 3, x + w - 4, y + h * g / 3); c.stroke(); }
+    c.strokeStyle = hi ? css('--link') : css('--wood-dark'); c.lineWidth = hi ? 3.5 : 2;
+    c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+  function vline(x, col, label, row) {
+    var c = ctx, X = px(x);
+    c.save(); c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([6, 5]);
+    c.beginPath(); c.moveTo(X, 14); c.lineTo(X, GY); c.stroke(); c.setLineDash([]);
+    c.fillStyle = col; c.font = '600 ' + Math.max(12, Math.round(S * 0.12)) + 'px ' + css('--head');
+    c.textAlign = 'left'; c.fillText(label, X + 5, GY + 18 + row * 18);
+    c.restore();
+  }
+  // kótovací čára od hrany stolu ke konci nejvzdálenější kostky
+  function dimension() {
+    var c = ctx, o = P.overhang(bricks); if (o <= 0) return;
+    var y = GY + 0.42 * S, a = px(0), b = px(o);
+    c.save(); c.strokeStyle = css('--ink'); c.fillStyle = css('--ink'); c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(a, GY + 4); c.lineTo(a, y + 6); c.moveTo(b, GY + 4); c.lineTo(b, y + 6); c.moveTo(a, y); c.lineTo(b, y); c.stroke();
+    arrow(a, y, 1); arrow(b, y, -1);
+    c.font = '800 ' + Math.max(13, Math.round(S * 0.13)) + 'px ' + css('--head'); c.textAlign = 'center';
+    c.fillStyle = css('--paper'); var t = fmt(o, 3); var tw = c.measureText(t).width + 10;
+    c.fillRect((a + b) / 2 - tw / 2, y - 12, tw, 22);
+    c.fillStyle = css('--ink'); c.fillText(t, (a + b) / 2, y + 5);
+    c.restore();
+  }
+  function arrow(x, y, dir) { var c = ctx; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dir * 9, y - 4); c.lineTo(x + dir * 9, y + 4); c.closePath(); c.fill(); }
+
+  // tažení kostek do stran (patro zůstává)
+  function hit(e) {
+    var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (var i = bricks.length - 1; i >= 0; i--) {
+      var b = bricks[i], x = px(b.x), y = py(b.level * BH);
+      if (mx >= x && mx <= x + S && my >= y && my <= y + BH * S) return { i: i, mx: mx };
+    }
+    return null;
+  }
+  function moveTo(i, x) {
+    x = Math.max(XMIN + 0.05, Math.min(XMAX - 1.05, x));
+    var b = bricks[i];
+    for (var j = 0; j < bricks.length; j++) {
+      if (j === i || bricks[j].level !== b.level) continue;
+      var o = bricks[j];
+      if (Math.min(o.x, x) + 1 - Math.max(o.x, x) > 1e-9) x = x > o.x ? o.x + 1 : o.x - 1; // nepřekrývat se v patře
+    }
+    b.x = x;
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    if (sim) return;
+    var h = hit(e); if (!h) { sel = -1; draw(); return; }
+    sel = h.i; drag = { i: h.i, mx: h.mx, x0: bricks[h.i].x };
+    cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); draw();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var r = cv.getBoundingClientRect();
+    moveTo(drag.i, drag.x0 + (e.clientX - r.left - drag.mx) / S); update();
+  });
+  function end() { drag = null; cv.classList.remove('dragging'); }
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('keydown', function (e) {
+    if (sim) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      var order = bricks.map(function (b, i) { return i; }).sort(function (a, b) { return bricks[a].level - bricks[b].level || bricks[a].x - bricks[b].x; });
+      var pos = order.indexOf(sel);
+      pos = pos < 0 ? 0 : (pos + (e.key === 'ArrowUp' ? 1 : -1) + order.length) % order.length;
+      sel = order[pos]; draw();
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && sel >= 0) {
+      e.preventDefault();
+      moveTo(sel, bricks[sel].x + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.1 : 0.01)); update();
+    }
+  });
+
+  // pád: simulace tuhých těles, spouští se jen když lineární program řekne „nedrží“
+  go.addEventListener('click', function () {
+    if (sim) return;
+    if (stable()) { verdictEl.innerHTML = '<b class="ok">Drží.</b> Lineární program našel síly, které věž udrží, takže se nic nehne. Posuňte některou kostku ven a zkuste to znovu.'; return; }
+    sim = RIG.scene(bricks, { brickHeight: BH, g: 25, friction: 0.5 }); simT = 0; go.disabled = true;
+    verdictEl.innerHTML = '<b class="bad">Padá…</b> Pád počítá simulace tuhých těles. Spadne jen ta část věže, která přepadne.';
+    if (REDUCED) { for (var s = 0; s < 360; s++) sim.world.step(1 / 120); draw(); setTimeout(reset, 2500); return; }
+    last = performance.now(); requestAnimationFrame(tick);
+  });
+  function tick(t) {
+    if (!sim) return;
+    var dt = Math.min(0.05, (t - last) / 1000); last = t; simT += dt;
+    for (var k = 0; k < Math.round(dt * 120); k++) sim.world.step(1 / 120);
+    draw();
+    if (simT < 3) requestAnimationFrame(tick); else setTimeout(reset, 600);
+  }
+  function reset() { sim = null; update(); }
+
+  function setMode(m) { mode = m; bH.setAttribute('aria-pressed', m === 'h'); bR.setAttribute('aria-pressed', m === 'r'); preset(); }
+  bH.addEventListener('click', function () { setMode('h'); });
+  bR.addEventListener('click', function () { setMode('r'); });
+  nIn.addEventListener('input', function () { n = +nIn.value; nOut.textContent = n; preset(); });
+  window.addEventListener('resize', function () { draw(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  preset();
+})();
+</script>
+<script data-goatcounter="https://aixp.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Převis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="meta-bar"><a href="https://aixp.cz">Domů</a> <span>Claude Opus 5.5, 1. 12. 2026</span> <a href="index.html">Jak to funguje a co vyšlo</a></div>
+<header class="top">
+  <div class="mascot-wrap">
+    <svg id="mascot" class="mascot normal" viewBox="0 0 100 110" aria-hidden="true">
+      <line x1="50" y1="6" x2="50" y2="20" stroke="#455a64" stroke-width="4" stroke-linecap="round"/>
+      <circle class="ant" cx="50" cy="6" r="6" fill="#ff5252"/>
+      <rect x="14" y="20" width="72" height="56" rx="16" fill="#4fc3f7" stroke="#0277bd" stroke-width="4"/>
+      <rect x="22" y="30" width="56" height="34" rx="10" fill="#e1f5fe"/>
+      <g class="eyes">
+        <circle class="eye" cx="38" cy="46" r="7" fill="#263238"/>
+        <circle class="eye" cx="62" cy="46" r="7" fill="#263238"/>
+        <circle cx="40" cy="43" r="2.4" fill="#fff"/><circle cx="64" cy="43" r="2.4" fill="#fff"/>
+      </g>
+      <path class="brow brow-l" d="M30 34 L46 38" stroke="#263238" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <path class="brow brow-r" d="M70 34 L54 38" stroke="#263238" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <path class="mouth m-normal" d="M40 58 Q50 64 60 58" stroke="#263238" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <path class="mouth m-happy" d="M36 55 Q50 72 64 55 Z" fill="#c62828" stroke="#263238" stroke-width="3" stroke-linejoin="round"/>
+      <path class="mouth m-worried" d="M40 62 Q50 54 60 62" stroke="#263238" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <ellipse class="sweat" cx="82" cy="30" rx="4" ry="6" fill="#81d4fa"/>
+      <rect x="30" y="78" width="40" height="26" rx="8" fill="#0288d1" stroke="#01579b" stroke-width="4"/>
+      <circle cx="50" cy="91" r="5" fill="#ffee58"/>
+    </svg>
+    <div id="bubble" class="bubble" role="status" aria-live="polite">Ahoj! Postav věž přes propast.</div>
+  </div>
+  <div class="title">
+    <h1>Převis</h1>
+    <p>Postav z kostek co nejdelší převis. Nesmí se to zřítit!</p>
+  </div>
+  <nav id="levels" class="levels" aria-label="Úrovně"></nav>
+</header>
+
+<main>
+  <div class="stage-wrap">
+    <canvas id="c" aria-label="Hrací plocha: útes, propast a kostky"></canvas>
+  </div>
+  <p id="msg" class="msg" aria-live="polite">Táhni kostky z krabice na útes.</p>
+
+  <div class="controls">
+    <div class="nudge" role="group" aria-label="Jemné posouvání vybrané kostky">
+      <button id="n-ll" class="btn small" data-d="-0.0625" aria-label="Posunout doleva o hodně">&#9664;&#9664;</button>
+      <button id="n-l" class="btn small" data-d="-0.015625" aria-label="Posunout doleva o kousek">&#9664;</button>
+      <span class="nudge-label">posun</span>
+      <button id="n-r" class="btn small" data-d="0.015625" aria-label="Posunout doprava o kousek">&#9654;</button>
+      <button id="n-rr" class="btn small" data-d="0.0625" aria-label="Posunout doprava o hodně">&#9654;&#9654;</button>
+    </div>
+    <button id="go" class="btn big">PUSTIT!</button>
+    <button id="retry" class="btn alt" hidden>Zkusit znovu</button>
+    <button id="next" class="btn good" hidden>Další úroveň</button>
+    <button id="hint" class="btn hint" hidden>Nápověda</button>
+    <button id="clear" class="btn alt">Vše do krabice</button>
+    <button id="sound" class="btn alt" aria-pressed="true">Zvuk: ZAP</button>
+  </div>
+
+  <div id="legend" class="legend">
+    <span class="lg lg-h">Harmonická věž</span>
+    <span class="lg lg-r" id="lg-r">Rekord počítače</span>
+    <span class="lg lg-y">Tvůj převis</span>
+  </div>
+</main>
+
+<section id="pro-rodice">
+  <h2>Pro rodiče a zvídavé</h2>
+  <p>Podrobný popis výzkumu, výsledků i toho, co nevyšlo, je na stránce <a href="index.html">Jak daleko dosáhne věž z kostek</a>.</p>
+  <p><strong>O co jde.</strong> Úloha je stará přes sto let: jak daleko přes hranu stolu může dosáhnout věž ze stejných kostek, aby nespadla?
+  Klasická odpověď je <em>harmonická věž</em>. Na každém patře je jedna kostka a ta, která je k-tá shora, vyčnívá o 1/(2k).
+  Celkový převis je pak ½·(1 + ½ + ⅓ + … + 1/n). Roste bez omezení, ale velmi pomalu.</p>
+  <p><strong>Háček.</strong> Harmonická věž je nejlepší jen tehdy, když smí být na každém patře jediná kostka.
+  Když se kostky smějí pokládat vedle sebe, část z nich poslouží jako <em>protizávaží</em> a věž dosáhne dál.
+  Už se třemi kostkami jde převis 1 místo 11/12. Ve hře to poznáte tak, že „Rekord počítače“ leží za čarou harmonické věže.</p>
+  <p><strong>Jak hra pozná, že věž drží.</strong> Nestačí kontrolovat těžiště nad hranou. U kostek, které leží vedle sebe a přes sebe,
+  to nefunguje. Hra hledá svislé síly v rozích každé styčné plochy. Tyto síly nesmějí být záporné, protože kostky se nedrží za lepidlo,
+  jen tlačí. Pro každou kostku se musí vyrovnat síly i momenty. Pokud takové síly existují, věž stojí. Je to malý lineární program,
+  který hra řeší přímo v prohlížeči.</p>
+  <p><strong>Jak se věž hroutí.</strong> Když lineární program řekne „nedrží“, rozhodne o průběhu pádu malá simulace tuhých těles
+  (postup podle Box2D-Lite: srážky kvádrů, tření, otáčení). Spadne jen ta část věže, která opravdu přepadne,
+  a kostky se překlápějí přes hrany a narážejí do sebe. Na 273 náhodných věžích, které nebyly těsně na hraně,
+  se simulace shodla s lineárním programem ve všech případech.</p>
+  <p><strong>Odkud jsou rekordy.</strong> Počítačové hledání (náhodné starty, doladění poloh a sil metodou SLSQP, kontrola lineárním programem)
+  našlo pro 2–4 a 6–10 kostek přesně tytéž hodnoty, jaké uvádějí M. Paterson a U. Zwick
+  v článku <a href="https://arxiv.org/abs/0710.2357">Overhang</a> (American Mathematical Monthly, 2009).
+  Pro 4 kostky je to (15 − 4√2)/8 ≈ 1,16789. U 5, 11 a 12 kostek hledání nejdřív uvízlo. Pomohlo zkoušet obecné tvary věže
+  s dvojicemi kostek vedle sebe v několika patrech nad sebou. Pak vyšly i hodnoty z článku (1,30455, 1,85878, 1,92509).</p>
+  <p><strong>Proč kostky nemají výstupky.</strong> Ve hře kostky na sobě jen volně leží a tlačí, nic je nedrží pohromadě.
+  Skutečné stavebnicové kostky se zacvaknou, a pak by věž držela úplně jinak. Proto ve hře vypadají jako hladké dřevěné hranoly.</p>
+  <p><strong>Proč je rekord ve hře o kousek menší.</strong> Kostky se ve hře posouvají po 1/64 délky. Počítač proto ve hře soutěží
+  se stejným omezením a jeho herní rekord je nejlepší věž na téže mřížce (např. 1,156 místo 1,168 pro 4 kostky).
+  Bez toho by zlatá medaile byla nedosažitelná.</p>
+  <p><strong>Co zkusit s dítětem.</strong> Postavte nejdřív harmonickou věž (stříbro). Pak se zeptejte, k čemu by mohla být kostka,
+  která nevyčnívá vůbec. Po třech pokusech nabídne hra nápovědu: průhledný obrys počítačové věže.
+  Další čtení: <a href="https://en.wikipedia.org/wiki/Block-stacking_problem">Block-stacking problem</a> (Wikipedie, anglicky).</p>
+</section>
+
+<script src="records.js"></script>
+<script src="grid-records.js"></script>
+<script src="physics.js"></script>
+<script src="rigid.js"></script>
+<script src="game.js"></script>
+<script data-goatcounter="https://aixp.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
